@@ -127,7 +127,22 @@ var ALBUMS = [
   ['Bewitched', 'Laufey', '#7d93bd', 'Bewitched', 1690609217, 1690607869],
   ['Happier Than Ever', 'Billie Eilish', '#c9b48a', 'Happier Than Ever', 1564530710, 1564530526]
 ];
-// Background music downstairs: every song on these records (Apple Music previews), shuffled so no record plays twice in a row
+// Background music downstairs: every song on these records, plus the mix below (Apple Music previews, clean versions),
+// shuffled so the same artist never plays twice in a row
+var MIX = [
+  ['Olivia Rodrigo', [1560735480, 1560735847, 1582277652, 1694768031, 1736995097, 1736995117, 1582277647, 1736995329, 1582277654]],
+  ['Sabrina Carpenter', [1752214923, 1752214912, 1750307079, 1677892279, 1677892019, 1819377511, 1752214913, 1795513256, 1862550595]],
+  ['Lana Del Rey', [1440810857, 1440857081, 1440811817, 1440818520, 1440810176, 1688315813, 1442879917, 1485263994, 1779781781]],
+  ['Billie Eilish', [1739659142, 1739659144, 1739659141, 1450695739, 1498138563, 1689239800, 1487502476, 1450695872, 1369380479, 1533268537, 1440899127]],
+  ['Tate McRae', [1779319634, 1801831912, 1719661252, 1719661263, 1625725380, 1801831918, 1810796703, 1719661254, 1801831569, 1853104436]], // Sports car and It's ok I'm ok first
+  ['beabadoobee', [1667888656, 1435258133, 1631390129, 1608070086, 1563797411, 1742000316, 1608069945, 1742000587]],
+  ['Queen', [6781080941, 6781080934, 6781076397, 6781024200, 6781024333, 6781078353, 6781461224, 6781076401, 6781080939, 6781081105]],
+  ['The Strokes', [302987569, 266377010, 266376993, 1498121711, 266377055, 616297972, 266376961, 581797965]],
+  ['Esha Tewari', [1794054914, 1799621033, 1794055185, 1886477926, 1798877020, 6797966902, 1886477944, 1799621113]],
+  ['Billy Joel', [401938493, 158816148, 158816462, 158618071, 1461892745, 1461892737, 158816067, 158816095, 158816152, 1461892446]],
+  ['Alphaville', [1447700503, 1447700290, 73254912, 73254975]],
+  ['Modern Talking', [348891988, 348891989, 348891991, 255997918, 253891751, 348891992]]
+];
 
 /* ---------- Renderer, studio and turntable ---------- */
 var $ = function (id) { return document.getElementById(id); };
@@ -1033,6 +1048,22 @@ function loadSongs() {
   }
   return songsReady;
 }
+var mixReady = null;
+function loadMix() {
+  if (!mixReady) {
+    mixReady = Promise.all(MIX.map(function (m) {
+      return fetch('https://itunes.apple.com/lookup?id=' + m[1].join(','))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          d.results.forEach(function (r) {
+            if (r.wrapperType !== 'track' || !r.previewUrl) return;
+            SONGS[r.trackId] = SONGS[r.trackId] || { src: r.previewUrl, url: r.trackViewUrl, name: r.trackName.replace(/ \((feat|with)\..*\)$/, '').replace(/ \(Remaster\)$/, ''), artist: m[0] };
+          });
+        }, function () {});
+    }));
+  }
+  return mixReady;
+}
 function playSong(id, done) {
   onSongEnd = done || null;
   function go() {
@@ -1070,15 +1101,21 @@ function radioGraph() {
     radio.volume = 1;
   } catch (e) { radioCtx = radioGain = null; }
 }
-// Every track on every record, shuffled, dealt one record at a time so the same record never plays twice in a row
+// Every song in one shuffle where each song is equally likely, but the same artist never plays twice in a row
 function radioDeal() {
-  var piles = SIDES.map(function (side) { return (side || []).map(function (t) { return t.id; }).sort(function () { return Math.random() - 0.5; }); }).filter(function (p) { return p.length; });
-  var order = [], last = -1;
-  while (piles.some(function (p) { return p.length; })) {
-    var open = piles.map(function (p, i) { return i; }).filter(function (i) { return piles[i].length && (i !== last || piles.filter(function (p) { return p.length; }).length === 1); });
-    var big = Math.max.apply(null, open.map(function (i) { return piles[i].length; }));
-    var pick = open.filter(function (i) { return piles[i].length >= big - 1; }); // keep the piles even so the end isn't one record
-    last = pick[Math.floor(Math.random() * pick.length)];
+  var piles = {};
+  function add(artist, id) { if (SONGS[id]) (piles[artist] = piles[artist] || []).push(id); }
+  SIDES.forEach(function (side, i) { (side || []).forEach(function (t) { add(ALBUMS[i][1], t.id); }); });
+  MIX.forEach(function (m) { m[1].forEach(function (id) { if (!piles[m[0]] || piles[m[0]].indexOf(id) < 0) add(m[0], id); }); });
+  var names = Object.keys(piles), order = [], last = null;
+  names.forEach(function (n) { piles[n].sort(function () { return Math.random() - 0.5; }); });
+  for (;;) {
+    var open = names.filter(function (n) { return piles[n].length && n !== last; });
+    if (!open.length) open = names.filter(function (n) { return piles[n].length; });
+    if (!open.length) break;
+    var total = open.reduce(function (t, n) { return t + piles[n].length; }, 0), r = Math.random() * total;
+    for (var k = 0; k < open.length - 1 && r >= piles[open[k]].length; k++) r -= piles[open[k]].length;
+    last = open[k];
     order.push(piles[last].pop());
   }
   return order;
@@ -1107,7 +1144,7 @@ function radioUpdate() {
   $('music-btn').setAttribute('aria-label', radioOn ? 'Background music on' : 'Background music off');
   $('music-btn').classList.toggle('off', !radioOn);
   if (!radioWanted()) { radio.pause(); clearInterval(radioTimer); radioTimer = null; radioLevel = 0; if (radioGain) radioGain.gain.value = 0; else radio.volume = 0; return; }
-  if (!radio.src) return loadSongs().then(radioNext).catch(function () {});
+  if (!radio.src) return Promise.all([loadSongs().catch(function () {}), loadMix()]).then(radioNext);
   radio.play().catch(function () {});
   if (!radioTimer) radioTimer = setInterval(radioFade, 50);
 }
