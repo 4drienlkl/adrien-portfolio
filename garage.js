@@ -99,35 +99,72 @@ var CONTACT = {
     '<div class="cta"><a class="btn primary" href="mailto:' + EMAIL + '">' + EMAIL + '</a><a class="btn" href="' + RESUME + '" target="_blank" rel="noopener">Résumé (PDF)</a><a class="btn" href="' + LINKEDIN + '" target="_blank" rel="noopener">LinkedIn ↗</a></div></div>'
 };
 
+// Upstairs, older music lives on cassettes: [song, year, note, Apple Music track ID]
 var TAPES = [
-  { title: 'On Rotation', tape: '#c8102e', tracks: [
-    ['My Beautiful Dark Twisted Fantasy', 'Kanye West · 2010', '', 1443160699],
-    ['Graduation', 'Kanye West · 2007', '', 1442846328],
-    ['Charm', 'Clairo · 2024', '', 1742301428],
-    ['Bewitched', 'Laufey · 2023', '', 1690609217],
-    ['Happier Than Ever', 'Billie Eilish · 2021', '', 1564530710]
+  { title: 'Queen', era: '1974–84', tape: '#c8102e', tracks: [
+    ['Killer Queen', '1974', '', 6781078353], ['Bohemian Rhapsody', '1975', '', 6781080934], ['You’re My Best Friend', '1975', '', 6781080939],
+    ['Somebody to Love', '1976', '', 6781024333], ['Don’t Stop Me Now', '1978', '', 6781080941], ['Crazy Little Thing Called Love', '1979', '', 6781076401],
+    ['Another One Bites the Dust', '1980', '', 6781076397], ['Under Pressure', '1981 · with David Bowie', '', 6781024200], ['Radio Ga Ga', '1984', '', 6781081105],
+    ['I Want to Break Free', '1984', '', 6781461224]
   ]},
-  { title: 'Collections', tape: '#e0a85e', tracks: [
-    ['LEGO', '', 'Favorite set: the Star Wars Republic Dropship with AT-OT Walker.'],
-    ['Coins', '', 'A numismatics habit: history you can hold in your hand.'],
-    ['Vinyl & cassettes', '', 'You’re standing in the room.'],
-    ['Pokémon', '', 'Where the collectibles business started in 2020.']
+  { title: 'Billy Joel', era: '1973–89', tape: '#2f7bff', tracks: [
+    ['Piano Man', '1973', '', 401938493], ['My Life', '1978', '', 1461892745], ['Just the Way You Are', '1977', '', 1461892446],
+    ['Vienna', '1977', '', 158618071], ['Movin’ Out (Anthony’s Song)', '1977', '', 158816067], ['Only the Good Die Young', '1977', '', 1461892737],
+    ['It’s Still Rock and Roll to Me', '1980', '', 158816095], ['Uptown Girl', '1983', '', 158816148], ['The Longest Time', '1983', '', 158816152],
+    ['We Didn’t Start the Fire', '1989', '', 158816462]
   ]},
-  { title: 'Outside', tape: '#2f7bff', tracks: [
-    ['Sports cars', '', 'Favorite: the Acura NSX, first in the garage downstairs.'],
-    ['Hiking', '', 'Getting out of the city whenever I can.'],
-    ['Fashion & hospitality', '', 'Two industries I follow closely, and part of why Arête and hospitality are on my list.']
+  { title: 'Synth ’80s', era: '1984–86', tape: '#b84fd0', tracks: [
+    ['Forever Young', 'Alphaville · 1984', '', 1447700503], ['You’re My Heart, You’re My Soul', 'Modern Talking · 1984', '', 348891988],
+    ['Big in Japan', 'Alphaville · 1984', '', 1447700290], ['Cheri Cheri Lady', 'Modern Talking · 1985', '', 348891989],
+    ['Sounds Like a Melody', 'Alphaville · 1984', '', 73254912], ['You Can Win If You Want', 'Modern Talking · 1985', '', 255997918],
+    ['Dance With Me', 'Alphaville · 1986', '', 73254975], ['Brother Louie', 'Modern Talking · 1986', '', 348891991],
+    ['Atlantis Is Calling (S.O.S. for Love)', 'Modern Talking · 1986', '', 253891751], ['Geronimo’s Cadillac', 'Modern Talking · 1986', '', 348891992]
+  ]},
+  { title: 'The Strokes', era: '2001–20', tape: '#e0a85e', tracks: [
+    ['Is This It', '2001', '', 266376961], ['Someday', '2001', '', 266376993], ['Last Nite', '2001', '', 266377010],
+    ['Hard to Explain', '2001', '', 266377055], ['Reptilia', '2003', '', 302987569], ['You Only Live Once', '2006', '', 616297972],
+    ['Under Cover of Darkness', '2011', '', 581797965], ['The Adults Are Talking', '2020', '', 1498121711]
   ]}
 ];
-// [album, artist, sleeve colour, label text, Apple Music ID of the track the needle drops on, Apple Music album ID]
-var ALBUMS = [
-  ['My Beautiful Dark Twisted Fantasy', 'Kanye West', '#c4161c', 'MBDTF', 1443160699, 1443160553],
-  ['Graduation', 'Kanye West', '#b34fc0', 'Graduation', 1442846328, 1442845779],
-  ['Charm', 'Clairo', '#8f9057', 'Charm', 1742301428, 1742301413],
-  ['Bewitched', 'Laufey', '#7d93bd', 'Bewitched', 1690609217, 1690607869],
-  ['Happier Than Ever', 'Billie Eilish', '#c9b48a', 'Happier Than Ever', 1564530710, 1564530526]
+// The shelf, and what I do off the clock: [title, line, icon]
+var SHELF = [
+  ['LEGO', 'Star Wars, Town and Pirates. Favorite set: the Republic Dropship with AT-OT Walker.', 'brick'],
+  ['Coins', 'American coins, and the US history behind each one.', 'coin'],
+  ['Vinyl', 'Whatever I’m listening to ends up on a record. The crate’s right up there.', 'record'],
+  ['Pokémon', 'Where my collectibles business started, in 2020.', 'cards'],
+  ['Comics', 'Venom and Carnage, and the rest of the Spider-Man universe.', 'comic'],
+  ['Funko Pops & figures', 'Marvel, Dragon Ball Z, and musicians.', 'figure']
 ];
-// Background music downstairs: every song on these records, plus the mix below (Apple Music previews, clean versions),
+var PINS = [
+  ['Sports cars', 'Favorite: the Acura NSX, first in the garage downstairs.'],
+  ['Hiking', 'Getting out of the city whenever I can.'],
+  ['Fashion & hospitality', 'Two industries I follow closely, and part of why Arête and hospitality are on my list.'],
+  ['Building PCs', 'Built my own, and built and sold a few to friends.'],
+  ['Crypto mining', 'Mined Ethereum on rigs I built, up until 2022.'],
+  ['Trading stocks', 'I trade and manage my own investment portfolio.'],
+  ['Product management', 'Figuring out what people actually need, and what to build next.'],
+  ['Marketing', 'How brands find their people and tell their story.']
+];
+// Newer music is on vinyl, in the crate upstairs.
+// [album, artist, sleeve colour, label text, track the needle drops on, Apple Music album ID, year, cover art, plays downstairs too]
+var ART = 'https://is1-ssl.mzstatic.com/image/thumb/Music';
+var ALBUMS = [
+  ['My Beautiful Dark Twisted Fantasy', 'Kanye West', '#c4161c', 'MBDTF', 1443160699, 1443160553, 2010, ART + '124/v4/d1/74/da/d174dacf-5782-dfe2-19f7-ce037dcd0237/00602527584935.rgb.jpg/300x300bb.jpg', true],
+  ['Graduation', 'Kanye West', '#b34fc0', 'Graduation', 1442846328, 1442845779, 2007, ART + '128/v4/39/25/2d/39252d65-2d50-b991-0962-f7a98a761271/00602517483507.rgb.jpg/300x300bb.jpg', true],
+  ['GUTS', 'Olivia Rodrigo', '#6b4fa0', 'GUTS', 1694768031, 1694767605, 2023, ART + '116/v4/9e/0d/17/9e0d17e0-c068-fbd9-fd85-610cc87c86aa/23UMGIM71511.rgb.jpg/300x300bb.jpg'],
+  ['SOUR', 'Olivia Rodrigo', '#8e5fb8', 'SOUR', 1560735480, 1560734944, 2021, ART + '115/v4/02/ed/8c/02ed8cab-c089-2fdd-7ce6-ab334a9a4e19/21UMGIM26093.rgb.jpg/300x300bb.jpg'],
+  ['Short n’ Sweet', 'Sabrina Carpenter', '#8ab6d6', 'Short n’ Sweet', 1752214923, 1752214909, 2024, ART + '221/v4/a1/1c/ca/a11ccab6-7d4c-e041-d028-998bcebeb709/24UMGIM61704.rgb.jpg/300x300bb.jpg'],
+  ['So Close to What', 'Tate McRae', '#b5532e', 'So Close to What', 1801831574, 1801831565, 2025, ART + '211/v4/e0/e2/fd/e0e2fdd8-e166-35a9-c23d-d9d1eab36943/196872983029.jpg/300x300bb.jpg'],
+  ['Think Later', 'Tate McRae', '#9c9486', 'Think Later', 1719661252, 1719660855, 2023, ART + '116/v4/21/4a/c2/214ac20c-a66c-84a1-e357-f7e60b1932ca/196871542661.jpg/300x300bb.jpg'],
+  ['Hit Me Hard and Soft', 'Billie Eilish', '#2b4c6f', 'HMHAS', 1739659142, 1739659134, 2024, ART + '211/v4/92/9f/69/929f69f1-9977-3a44-d674-11f70c852d1b/24UMGIM36186.rgb.jpg/300x300bb.jpg'],
+  ['Happier Than Ever', 'Billie Eilish', '#c9b48a', 'Happier Than Ever', 1564530710, 1564530526, 2021, ART + '125/v4/02/b7/6d/02b76dd3-4006-bc65-9f33-33b70a95222a/21UMGIM36684.rgb.jpg/300x300bb.jpg', true],
+  ['Born to Die', 'Lana Del Rey', '#3a5a7a', 'Born to Die', 1779781782, 1779781213, 2012, ART + '211/v4/59/10/66/591066ea-3c85-3dfe-ef82-ffdbbcdfc8b9/12UMGIM00033.rgb.jpg/300x300bb.jpg'],
+  ['Charm', 'Clairo', '#8f9057', 'Charm', 1742301428, 1742301413, 2024, ART + '211/v4/f7/8c/19/f78c1951-ced5-fea6-251b-50914d96fd62/00196922948305_Cover.jpg/300x300bb.jpg', true],
+  ['Bewitched', 'Laufey', '#7d93bd', 'Bewitched', 1690609217, 1690607869, 2023, ART + '126/v4/1f/de/6c/1fde6cb4-9703-c214-cdc6-8ecf7d0f0aa0/197189040030.jpg/300x300bb.jpg', true],
+  ['This Is How Tomorrow Moves', 'beabadoobee', '#c7a46b', 'Tomorrow Moves', 1742000316, 1741999882, 2024, ART + '221/v4/78/fa/f7/78faf7a9-97c0-5aa7-df1e-547da9703178/196922946356_Cover.jpg/300x300bb.jpg'],
+  ['What Makes a Girl a Girl', 'Esha Tewari', '#b88f9e', 'What Makes a Girl', 6797966902, 6797966776, 2026, ART + '221/v4/cf/19/3f/cf193f04-996a-6109-199c-a360ae9cd1e1/885288152708.jpg/300x300bb.jpg']
+];
+// Background music downstairs: every song on the records marked above, plus the mix below (Apple Music previews, clean versions),
 // shuffled so the same artist never plays twice in a row
 var MIX = [
   ['Olivia Rodrigo', [1560735480, 1560735847, 1582277652, 1694768031, 1736995097, 1736995117, 1582277647, 1736995329, 1582277654]],
@@ -1024,25 +1061,32 @@ var SONGS = {}, SIDES = [], songsReady = null, onSongEnd = null; // SIDES[album]
 var audio = new Audio();
 audio.volume = 0.85;
 audio.addEventListener('ended', function () { if (onSongEnd) onSongEnd(); });
+var albumReady = [];
+// One request per record: Apple's lookup refuses cross-site requests for several albums at once,
+// and this way one record that fails to load doesn't silence the rest. Each record loads once, when it's first needed.
+function loadAlbum(i) {
+  if (!albumReady[i]) {
+    albumReady[i] = fetch('https://itunes.apple.com/lookup?entity=song&limit=200&id=' + ALBUMS[i][5])
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var side = [];
+        d.results.forEach(function (r) {
+          if (r.wrapperType !== 'track' || !r.previewUrl) return;
+          var name = r.trackName.replace(/ \(feat\..*\)$/, '').replace(/ \[Bonus Track\]$/, '');
+          SONGS[r.trackId] = { src: r.previewUrl, url: r.trackViewUrl, name: name, artist: ALBUMS[i][1], art: ALBUMS[i][7] };
+          side.push({ id: r.trackId, name: name, n: r.discNumber * 100 + r.trackNumber });
+        });
+        SIDES[i] = side.sort(function (x, y) { return x.n - y.n; });
+        return true;
+      })
+      .catch(function () { albumReady[i] = null; return false; });
+  }
+  return albumReady[i];
+}
+// The records that also play downstairs
 function loadSongs() {
   if (!songsReady) {
-    // One request per record: Apple's lookup refuses cross-site requests for several albums at once,
-    // and this way one record that fails to load doesn't silence the rest
-    songsReady = Promise.all(ALBUMS.map(function (a, i) {
-      return fetch('https://itunes.apple.com/lookup?entity=song&limit=200&id=' + a[5])
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          var side = [];
-          d.results.forEach(function (r) {
-            if (r.wrapperType !== 'track' || !r.previewUrl) return;
-            var name = r.trackName.replace(/ \(feat\..*\)$/, '').replace(/ \[Bonus Track\]$/, '');
-            SONGS[r.trackId] = { src: r.previewUrl, url: r.trackViewUrl, name: name, artist: r.artistName };
-            side.push({ id: r.trackId, name: name, n: r.discNumber * 100 + r.trackNumber });
-          });
-          SIDES[i] = side.sort(function (x, y) { return x.n - y.n; });
-          return true;
-        }, function () { return false; });
-    })).then(function (ok) {
+    songsReady = Promise.all(ALBUMS.map(function (a, i) { return a[8] ? loadAlbum(i) : false; })).then(function (ok) {
       if (!ok.some(Boolean)) { songsReady = null; throw new Error('Apple Music is unreachable'); }
     });
   }
@@ -1057,7 +1101,7 @@ function loadMix() {
         .then(function (d) {
           d.results.forEach(function (r) {
             if (r.wrapperType !== 'track' || !r.previewUrl) return;
-            SONGS[r.trackId] = SONGS[r.trackId] || { src: r.previewUrl, url: r.trackViewUrl, name: r.trackName.replace(/ \((feat|with)\..*\)$/, '').replace(/ \(Remaster\)$/, ''), artist: m[0] };
+            SONGS[r.trackId] = SONGS[r.trackId] || { src: r.previewUrl, url: r.trackViewUrl, name: r.trackName.replace(/ \((feat|with)\..*\)$/, '').replace(/ \(Remaster\)$/, ''), artist: m[0], art: r.artworkUrl100 };
           });
         }, function () {});
     }));
@@ -1072,7 +1116,7 @@ function playSong(id, done) {
     if (audio.src !== s.src) audio.src = s.src;
     return audio.play().then(function () { return s; });
   }
-  return SONGS[id] ? go() : loadSongs().then(go);
+  return SONGS[id] ? go() : Promise.all([loadSongs().catch(function () {}), loadMix()]).then(go);
 }
 function stopSong() { onSongEnd = null; audio.pause(); }
 function appleLink(s) { return '<a href="' + s.url + '" target="_blank" rel="noopener">Full song on Apple Music ↗</a>'; }
@@ -1087,6 +1131,7 @@ radio.preload = 'auto';
 try { radioOn = localStorage.getItem('garage-music-2') !== 'off'; } catch (e) {}
 radio.volume = 0;
 radio.addEventListener('ended', function () { radioNext(); });
+radio.addEventListener('timeupdate', function () { var b = $('mm-bar'); if (b) b.style.width = Math.min(100, radio.currentTime / (radio.duration || 30) * 100) + '%'; });
 radio.addEventListener('error', function () { if (radioWanted()) setTimeout(radioNext, 400); }); // a preview that won't load: skip it
 function radioWanted() { return radioOn && radioStarted && !document.hidden && !body.classList.contains('room-open'); }
 function radioGraph() {
@@ -1124,7 +1169,7 @@ function allArtists() {
 function radioDeal() {
   var piles = {};
   function add(artist, id) { if (SONGS[id]) (piles[artist] = piles[artist] || []).push(id); }
-  SIDES.forEach(function (side, i) { (side || []).forEach(function (t) { add(ALBUMS[i][1], t.id); }); });
+  SIDES.forEach(function (side, i) { if (ALBUMS[i][8]) (side || []).forEach(function (t) { add(ALBUMS[i][1], t.id); }); });
   MIX.forEach(function (m) { m[1].forEach(function (id) { if (!piles[m[0]] || piles[m[0]].indexOf(id) < 0) add(m[0], id); }); });
   var allow = radioArtists(), names = Object.keys(piles).filter(function (n) { return !allow || allow.indexOf(n) >= 0; }), order = [], last = null;
   if (!names.length) names = Object.keys(piles);
@@ -1191,8 +1236,8 @@ function musicMenu() {
   var s = radio.src && SONGS[radioOrder[radioAt]], allow = radioArtists();
   var chip = function (id, text) { return '<button class="mm-chip" data-pick="' + id + '" aria-pressed="' + (radioPick === id) + '">' + text + '</button>'; };
   menu.innerHTML = '<div class="mm-head"><h2>Background music</h2><button class="mm-switch" data-act="toggle" aria-pressed="' + radioOn + '">' + (radioOn ? 'On' : 'Off') + '</button></div>' +
-    '<div class="mm-now">' + (s && radioOn ? '<a href="' + escHTML(s.url) + '" target="_blank" rel="noopener" title="Full song on Apple Music"><b>' + escHTML(s.name) + '</b><span>' + escHTML(s.artist) + ' · Apple Music ↗</span></a>' : '<a><b>' + (radioOn ? 'Starting…' : 'Music is off') + '</b><span>' + (radioOn ? 'Loading the playlist' : 'Pick something below to play') + '</span></a>') +
-    '<button class="mm-skip" data-act="skip" aria-label="Skip to the next song" title="Next song">⏭</button></div>' +
+    '<div class="mm-now">' + (s && radioOn && s.art ? '<img class="mm-art" src="' + escHTML(s.art) + '" alt="" width="44" height="44">' : '<span class="mm-art" aria-hidden="true">♫</span>') + (s && radioOn ? '<a href="' + escHTML(s.url) + '" target="_blank" rel="noopener" title="Full song on Apple Music"><b>' + escHTML(s.name) + '</b><span>' + escHTML(s.artist) + ' · Apple Music ↗</span></a>' : '<a><b>' + (radioOn ? 'Starting…' : 'Music is off') + '</b><span>' + (radioOn ? 'Loading the playlist' : 'Pick something below to play') + '</span></a>') +
+    '<button class="mm-skip" data-act="skip" aria-label="Skip to the next song" title="Next song">⏭</button><span class="mm-bar" aria-hidden="true"><i id="mm-bar"></i></span></div>' +
     '<p class="mm-label">Stations</p><div class="mm-chips">' + STATIONS.map(function (st) { return chip(st[0], st[1]); }).join('') + '</div>' +
     '<p class="mm-label">Or one artist</p><div class="mm-chips">' + allArtists().map(function (a) { return chip('artist:' + a, escHTML(a)); }).join('') + '</div>' +
     '<p class="mm-note">30-second previews from Apple Music, played quietly. ' + (allow && allow.length === 1 ? 'Playing only ' + allow[0] + '.' : '') + '</p>';
@@ -1286,23 +1331,25 @@ $('side-list').addEventListener('click', function (e) {
   if (b && spinning >= 0) putOn(spinning, +b.dataset.id);
 });
 function putOn(i, id) {
-  var a = ALBUMS[i], sleeve = $('crate').querySelectorAll('.sleeve-mini')[i];
+  var a = ALBUMS[i], sleeve = $('crate').querySelectorAll('.sleeve')[i];
   stopRecord();
   sleeve.classList.add('on');
   label.style.setProperty('--lbl', a[2]);
+  label.style.backgroundImage = 'url("' + a[7] + '")';
+  label.classList.add('art');
   $('label-text').textContent = a[3];
   toggleLid(true);
   spinning = i; needle = id;
-  $('now').innerHTML = 'Dropping the needle on <b>' + a[0] + '</b>…';
-  playSong(id, function () {
+  $('now').innerHTML = 'Dropping the needle on <b>' + escHTML(a[0]) + '</b>…';
+  loadAlbum(i).then(function () { return playSong(id, function () {
     // Preview over: on to the next song on the record
     var side = SIDES[i] || [], k = side.findIndex(function (t) { return t.id === id; });
     if (k >= 0 && k < side.length - 1) putOn(i, side[k + 1].id); else stopRecord('That’s the end of the record. Pick another.');
-  })
+  }); })
     .then(function (s) {
       if (spinning !== i || needle !== id) return;
       tt.classList.add('playing');
-      $('now').innerHTML = '♪ <b>' + s.name + '</b> · ' + a[1] + ' · 30-sec preview<br>' + appleLink(s);
+      $('now').innerHTML = '♪ <b>' + escHTML(s.name) + '</b> · ' + escHTML(a[1]) + ' · 30-sec preview<br>' + appleLink(s);
       sideList();
     })
     .catch(function () {
@@ -1312,11 +1359,15 @@ function putOn(i, id) {
       $('now').textContent = 'Couldn’t reach Apple Music. Try again in a moment.';
     });
 }
+// The crate: newer records, cover out
 ALBUMS.forEach(function (a, i) {
   var b = document.createElement('button');
-  b.className = 'sleeve-mini';
-  b.style.setProperty('--s', 'linear-gradient(145deg,' + a[2] + ', #1a1a1a)');
+  b.className = 'sleeve';
+  b.style.setProperty('--s', a[2]);
+  b.title = a[0] + ' · ' + a[1] + ' · ' + a[6];
   b.setAttribute('aria-label', 'Put on ' + a[0] + ' by ' + a[1]);
+  b.innerHTML = '<img src="' + a[7] + '" alt="" loading="lazy" decoding="async" width="150" height="150">';
+  b.querySelector('img').addEventListener('error', function () { this.remove(); }); // the sleeve colour stays if the cover won't load
   b.addEventListener('click', function () {
     // Same record again: lift the needle, or drop it back
     if (spinning === i) {
@@ -1327,23 +1378,40 @@ ALBUMS.forEach(function (a, i) {
   });
   $('crate').appendChild(b);
 });
+$('crate-count').textContent = ALBUMS.length + ' records';
 
+// The tape tower: older music
 var tape = null, track = 0, playing = false, secs = 0, timer, lastSpine = null;
 TAPES.forEach(function (t, i) {
   var b = document.createElement('button');
   b.className = 'spine';
   b.style.setProperty('--tape', t.tape);
-  b.innerHTML = '<span class="strip"></span><span class="lab"><b>' + t.title + '</b><span>Side B · ' + t.tracks.length + ' tracks</span></span>';
+  b.setAttribute('aria-label', 'Play the ' + t.title + ' tape, ' + t.tracks.length + ' songs');
+  b.innerHTML = '<span class="strip"></span><span class="lab"><b>' + t.title + '</b><span>' + t.tracks.length + ' songs · ' + t.era + '</span></span>';
   b.addEventListener('click', function () { lastSpine = b; insert(i); });
   $('tapes').appendChild(b);
 });
+
+// The shelf and the pinboard
+var ICONS = {
+  brick: '<rect x="8" y="22" width="48" height="26" rx="2"/><rect x="13" y="14" width="10" height="8" rx="1.5"/><rect x="27" y="14" width="10" height="8" rx="1.5"/><rect x="41" y="14" width="10" height="8" rx="1.5"/>',
+  coin: '<circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16" stroke-dasharray="2 3"/><path d="M32 22l3 6.5 7 .8-5.2 4.8 1.4 7L32 37.6 25.8 41l1.4-7-5.2-4.8 7-.8z"/>',
+  record: '<circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="17" opacity=".5"/><circle cx="32" cy="32" r="12" opacity=".5"/><circle cx="32" cy="32" r="6"/><circle cx="32" cy="32" r="1.5"/>',
+  cards: '<rect x="12" y="14" width="26" height="36" rx="3" transform="rotate(-10 25 32)"/><rect x="24" y="12" width="26" height="36" rx="3"/><circle cx="37" cy="30" r="7"/><path d="M30 30h14"/>',
+  comic: '<path d="M10 14h44v28H30l-10 9v-9H10z"/><path d="M26 22l4 6-5 2 7 6"/><path d="M36 22l2 6h5l-4 4 2 5-5-3"/>',
+  figure: '<rect x="16" y="8" width="32" height="26" rx="10"/><circle cx="26" cy="22" r="3"/><circle cx="38" cy="22" r="3"/><path d="M24 34v6h16v-6"/><rect x="20" y="40" width="24" height="16" rx="3"/>'
+};
+$('shelf').innerHTML = SHELF.map(function (s) {
+  return '<li><svg viewBox="0 0 64 64" aria-hidden="true">' + ICONS[s[2]] + '</svg><b>' + s[0] + '</b><p>' + s[1] + '</p></li>';
+}).join('');
+$('pins').innerHTML = PINS.map(function (p) { return '<li><b>' + p[0] + '</b><p>' + p[1] + '</p></li>'; }).join('');
 function insert(i) {
   tape = TAPES[i]; track = 0; secs = 0;
   deck.style.setProperty('--tape', tape.tape);
   $('c-title').textContent = tape.title;
-  $('jcard').innerHTML = '<small>Side B · Adrien Pinilla</small><h3>' + tape.title + '</h3><ol class="tracks">' +
+  $('jcard').innerHTML = '<small>Side A · ' + tape.era + ' · Adrien Pinilla</small><h3>' + tape.title + '</h3><ol class="tracks">' +
     tape.tracks.map(function (tr, n) {
-      return '<li><span class="n">B' + (n + 1) + '</span><b>' + tr[0] + (tr[1] ? '<em>' + tr[1] + '</em>' : '') + '</b>' + (tr[2] ? '<p>' + tr[2] + '</p>' : '') + '</li>';
+      return '<li><span class="n">A' + (n + 1) + '</span><b>' + tr[0] + (tr[1] ? '<em>' + tr[1] + '</em>' : '') + '</b>' + (tr[2] ? '<p>' + tr[2] + '</p>' : '') + '</li>';
     }).join('') + '</ol>';
   stopRecord();
   audio.removeAttribute('src'); // so the deck can't resume whatever played last
