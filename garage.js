@@ -1102,12 +1102,32 @@ function radioGraph() {
   } catch (e) { radioCtx = radioGain = null; }
 }
 // Every song in one shuffle where each song is equally likely, but the same artist never plays twice in a row
+var STATIONS = [
+  ['all', 'Everything', null],
+  ['pop', 'Pop', ['Olivia Rodrigo', 'Sabrina Carpenter', 'Tate McRae', 'Billie Eilish']],
+  ['kanye', 'Kanye', ['Kanye West']],
+  ['soft', 'Soft & dreamy', ['Clairo', 'Laufey', 'Lana Del Rey', 'beabadoobee', 'Esha Tewari']],
+  ['classics', 'Classics', ['Queen', 'The Strokes', 'Billy Joel', 'Alphaville', 'Modern Talking']]
+];
+var radioPick = 'all'; // a station id, or 'artist:<name>'
+try { radioPick = localStorage.getItem('garage-station') || 'all'; } catch (e) {}
+function radioArtists() {
+  if (radioPick.indexOf('artist:') === 0) return [radioPick.slice(7)];
+  var st = STATIONS.filter(function (s) { return s[0] === radioPick; })[0];
+  return st ? st[2] : null;
+}
+function allArtists() {
+  var seen = [];
+  STATIONS.forEach(function (s) { (s[2] || []).forEach(function (a) { if (seen.indexOf(a) < 0) seen.push(a); }); });
+  return seen;
+}
 function radioDeal() {
   var piles = {};
   function add(artist, id) { if (SONGS[id]) (piles[artist] = piles[artist] || []).push(id); }
   SIDES.forEach(function (side, i) { (side || []).forEach(function (t) { add(ALBUMS[i][1], t.id); }); });
   MIX.forEach(function (m) { m[1].forEach(function (id) { if (!piles[m[0]] || piles[m[0]].indexOf(id) < 0) add(m[0], id); }); });
-  var names = Object.keys(piles), order = [], last = null;
+  var allow = radioArtists(), names = Object.keys(piles).filter(function (n) { return !allow || allow.indexOf(n) >= 0; }), order = [], last = null;
+  if (!names.length) names = Object.keys(piles);
   names.forEach(function (n) { piles[n].sort(function () { return Math.random() - 0.5; }); });
   for (;;) {
     var open = names.filter(function (n) { return piles[n].length && n !== last; });
@@ -1129,6 +1149,7 @@ function radioNext() {
   var now = $('radio-now');
   now.href = s.url; now.textContent = '♫ ' + s.name + ' · ' + s.artist; now.title = s.name + ' by ' + s.artist + ' · 30-sec preview · Full song on Apple Music';
   radioUpdate();
+  musicMenu();
 }
 // Fade in and out at the ends of each preview, and dip under the engine when a car starts
 function radioFade() {
@@ -1140,8 +1161,7 @@ function radioFade() {
 }
 function radioUpdate() {
   body.classList.toggle('radio-playing', radioWanted() && !!radio.src);
-  $('music-btn').setAttribute('aria-pressed', radioOn ? 'true' : 'false');
-  $('music-btn').setAttribute('aria-label', radioOn ? 'Background music on' : 'Background music off');
+  $('music-btn').setAttribute('aria-label', 'Background music, ' + (radioOn ? 'on' : 'off'));
   $('music-btn').classList.toggle('off', !radioOn);
   if (!radioWanted()) { radio.pause(); clearInterval(radioTimer); radioTimer = null; radioLevel = 0; if (radioGain) radioGain.gain.value = 0; else radio.volume = 0; return; }
   if (!radio.src) return Promise.all([loadSongs().catch(function () {}), loadMix()]).then(radioNext);
@@ -1162,17 +1182,57 @@ function radioStart() {
 }
 ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, radioStart, { once: true, capture: true }); });
 document.addEventListener('visibilitychange', radioUpdate);
-$('music-btn').addEventListener('click', function () {
-  radioOn = !radioOn;
-  try { localStorage.setItem('garage-music-2', radioOn ? 'on' : 'off'); } catch (e) {}
-  radioStarted = true;
+/* The music menu: turn it on or off, skip a song, or choose a station or a single artist (remembered for next time) */
+var menu = $('music-menu');
+function escHTML(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function menuOpen() { return !menu.hidden; }
+function musicMenu() {
+  if (!menuOpen()) return;
+  var s = radio.src && SONGS[radioOrder[radioAt]], allow = radioArtists();
+  var chip = function (id, text) { return '<button class="mm-chip" data-pick="' + id + '" aria-pressed="' + (radioPick === id) + '">' + text + '</button>'; };
+  menu.innerHTML = '<div class="mm-head"><h2>Background music</h2><button class="mm-switch" data-act="toggle" aria-pressed="' + radioOn + '">' + (radioOn ? 'On' : 'Off') + '</button></div>' +
+    '<div class="mm-now">' + (s && radioOn ? '<a href="' + escHTML(s.url) + '" target="_blank" rel="noopener" title="Full song on Apple Music"><b>' + escHTML(s.name) + '</b><span>' + escHTML(s.artist) + ' · Apple Music ↗</span></a>' : '<a><b>' + (radioOn ? 'Starting…' : 'Music is off') + '</b><span>' + (radioOn ? 'Loading the playlist' : 'Pick something below to play') + '</span></a>') +
+    '<button class="mm-skip" data-act="skip" aria-label="Skip to the next song" title="Next song">⏭</button></div>' +
+    '<p class="mm-label">Stations</p><div class="mm-chips">' + STATIONS.map(function (st) { return chip(st[0], st[1]); }).join('') + '</div>' +
+    '<p class="mm-label">Or one artist</p><div class="mm-chips">' + allArtists().map(function (a) { return chip('artist:' + a, escHTML(a)); }).join('') + '</div>' +
+    '<p class="mm-note">30-second previews from Apple Music, played quietly. ' + (allow && allow.length === 1 ? 'Playing only ' + allow[0] + '.' : '') + '</p>';
+}
+function openMenu() { menu.hidden = false; $('music-btn').setAttribute('aria-expanded', 'true'); musicMenu(); var f = menu.querySelector('[aria-pressed="true"].mm-chip') || menu.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+function closeMenu(refocus) { if (!menuOpen()) return; menu.hidden = true; $('music-btn').setAttribute('aria-expanded', 'false'); if (refocus) $('music-btn').focus({ preventScroll: true }); }
+// Start music (it may be the visitor's first click) and jump to a fresh song from what's selected
+function radioPlayNow(redeal) {
+  radioOn = true; radioStarted = true;
+  try { localStorage.setItem('garage-music-2', 'on'); } catch (e) {}
   radioGraph();
-  radioUpdate();
+  Promise.all([loadSongs().catch(function () {}), loadMix()]).then(function () {
+    if (redeal) { radioOrder = []; radioAt = -1; }
+    radioLevel = 0;
+    radioNext();
+  });
+}
+$('music-btn').addEventListener('click', function () { if (menuOpen()) closeMenu(); else openMenu(); });
+menu.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.act === 'toggle') {
+    radioOn = !radioOn;
+    try { localStorage.setItem('garage-music-2', radioOn ? 'on' : 'off'); } catch (e) {}
+    radioStarted = true; radioGraph(); radioUpdate(); musicMenu();
+  } else if (b.dataset.act === 'skip') radioPlayNow(false);
+  else if (b.dataset.pick) {
+    radioPick = b.dataset.pick;
+    try { localStorage.setItem('garage-station', radioPick); } catch (e) {}
+    radioPlayNow(true);
+  }
+  var again = menu.querySelector('[data-pick="' + radioPick + '"]');
+  if (again && b.dataset.pick) again.focus({ preventScroll: true });
 });
+document.addEventListener('pointerdown', function (e) { if (menuOpen() && !menu.contains(e.target) && e.target !== $('music-btn') && !$('music-btn').contains(e.target)) closeMenu(); });
 
 /* ---------- Listening room ---------- */
 var tt = $('tt'), deck = $('deck'), label = $('label'), spinning = -1;
 function openRoom() {
+  closeMenu();
   if (hoodOpen) closeHood(true);
   stopEngine();
   loadSongs().catch(function () {});
@@ -1322,6 +1382,7 @@ deck.addEventListener('click', function (e) { if (e.target === deck) eject(); })
 /* ---------- Keyboard ---------- */
 document.addEventListener('keydown', function (e) {
   var k = e.key;
+  if (menuOpen()) { if (k === 'Escape') closeMenu(true); return; }
   if (deck.classList.contains('open')) { if (k === 'Escape') eject(); return; }
   if (body.classList.contains('room-open')) { if (k === 'Escape') leaveRoom(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
