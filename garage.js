@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VEHICLES, studioEnvironment, studioLights, fitCar, paintCar, loadCar } from './vehicle3d.js?v=5';
-import { ENGINES, coldStart, stopEngine, soundOn, setSound, preloadEngines } from './engine.js?v=3';
+import { ENGINES, coldStart, stopEngine, soundOn, setSound, preloadEngines } from './engine.js?v=4';
 
 var EMAIL = 'awp6745@stern.nyu.edu';
 var LINKEDIN = 'https://www.linkedin.com/in/adrien-pinilla-24b01630a/';
@@ -127,11 +127,7 @@ var ALBUMS = [
   ['Bewitched', 'Laufey', '#7d93bd', 'Bewitched', 1690609217, 1690607869],
   ['Happier Than Ever', 'Billie Eilish', '#c9b48a', 'Happier Than Ever', 1564530710, 1564530526]
 ];
-// Background music downstairs: previews from the records, shuffled
-// (Runaway, Power, All of the Lights · Stronger, Good Life, Flashing Lights, I Wonder · Juna, Slow Dance, Sexy to Someone ·
-//  From The Start, Bewitched, Promise · Happier Than Ever, Billie Bossa Nova, my future)
-var RADIO = [1443160699, 1443160563, 1443160568, 1442846328, 1442846347, 1442846712, 1442846336, 1742301428, 1742301419, 1742301417,
-  1690609217, 1690609674, 1690608935, 1564530710, 1564530530, 1564530531];
+// Background music downstairs: every song on these records (Apple Music previews), shuffled so no record plays twice in a row
 
 /* ---------- Renderer, studio and turntable ---------- */
 var $ = function (id) { return document.getElementById(id); };
@@ -1015,20 +1011,25 @@ audio.volume = 0.85;
 audio.addEventListener('ended', function () { if (onSongEnd) onSongEnd(); });
 function loadSongs() {
   if (!songsReady) {
-    // Every track on every record, in one request
-    songsReady = fetch('https://itunes.apple.com/lookup?entity=song&limit=200&id=' + ALBUMS.map(function (a) { return a[5]; }).join(','))
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        d.results.forEach(function (r) {
-          if (r.wrapperType !== 'track' || !r.previewUrl) return;
-          var name = r.trackName.replace(/ \(feat\..*\)$/, '').replace(/ \[Bonus Track\]$/, '');
-          SONGS[r.trackId] = { src: r.previewUrl, url: r.trackViewUrl, name: name, artist: r.artistName };
-          var i = ALBUMS.findIndex(function (a) { return a[5] === r.collectionId; });
-          if (i >= 0) (SIDES[i] = SIDES[i] || []).push({ id: r.trackId, name: name, n: r.discNumber * 100 + r.trackNumber });
-        });
-        SIDES.forEach(function (side) { side.sort(function (a, b) { return a.n - b.n; }); });
-      })
-      .catch(function (e) { songsReady = null; throw e; });
+    // One request per record: Apple's lookup refuses cross-site requests for several albums at once,
+    // and this way one record that fails to load doesn't silence the rest
+    songsReady = Promise.all(ALBUMS.map(function (a, i) {
+      return fetch('https://itunes.apple.com/lookup?entity=song&limit=200&id=' + a[5])
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var side = [];
+          d.results.forEach(function (r) {
+            if (r.wrapperType !== 'track' || !r.previewUrl) return;
+            var name = r.trackName.replace(/ \(feat\..*\)$/, '').replace(/ \[Bonus Track\]$/, '');
+            SONGS[r.trackId] = { src: r.previewUrl, url: r.trackViewUrl, name: name, artist: r.artistName };
+            side.push({ id: r.trackId, name: name, n: r.discNumber * 100 + r.trackNumber });
+          });
+          SIDES[i] = side.sort(function (x, y) { return x.n - y.n; });
+          return true;
+        }, function () { return false; });
+    })).then(function (ok) {
+      if (!ok.some(Boolean)) { songsReady = null; throw new Error('Apple Music is unreachable'); }
+    });
   }
   return songsReady;
 }
@@ -1046,13 +1047,44 @@ function stopSong() { onSongEnd = null; audio.pause(); }
 function appleLink(s) { return '<a href="' + s.url + '" target="_blank" rel="noopener">Full song on Apple Music ↗</a>'; }
 
 /* ---------- Radio: the records, quietly, while you look around downstairs ---------- */
-var radio = new Audio(), radioOn = true, radioStarted = false, radioOrder = [], radioAt = -1, radioDuck = 1, radioLevel = 0, radioTimer = null;
-try { radioOn = localStorage.getItem('garage-music') !== 'off'; } catch (e) {}
+// Quiet on purpose: someone opening the site with their volume up should barely notice it.
+// The level goes through Web Audio, because iPhones ignore an audio element's own volume setting.
+var RADIO_LEVEL = 0.08;
+var radio = new Audio(), radioOn = true, radioStarted = false, radioOrder = [], radioAt = -1, radioDuck = 1, radioLevel = 0, radioTimer = null, radioCtx = null, radioGain = null;
+radio.crossOrigin = 'anonymous'; // Apple serves previews with open CORS, which Web Audio needs
+radio.preload = 'auto';
+try { radioOn = localStorage.getItem('garage-music-2') !== 'off'; } catch (e) {}
 radio.volume = 0;
 radio.addEventListener('ended', function () { radioNext(); });
+radio.addEventListener('error', function () { if (radioWanted()) setTimeout(radioNext, 400); }); // a preview that won't load: skip it
 function radioWanted() { return radioOn && radioStarted && !document.hidden && !body.classList.contains('room-open'); }
+function radioGraph() {
+  if (radioCtx) { if (radioCtx.state === 'suspended') radioCtx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    radioCtx = new AC();
+    radioGain = radioCtx.createGain(); radioGain.gain.value = 0;
+    radioCtx.createMediaElementSource(radio).connect(radioGain);
+    radioGain.connect(radioCtx.destination);
+    radio.volume = 1;
+  } catch (e) { radioCtx = radioGain = null; }
+}
+// Every track on every record, shuffled, dealt one record at a time so the same record never plays twice in a row
+function radioDeal() {
+  var piles = SIDES.map(function (side) { return (side || []).map(function (t) { return t.id; }).sort(function () { return Math.random() - 0.5; }); }).filter(function (p) { return p.length; });
+  var order = [], last = -1;
+  while (piles.some(function (p) { return p.length; })) {
+    var open = piles.map(function (p, i) { return i; }).filter(function (i) { return piles[i].length && (i !== last || piles.filter(function (p) { return p.length; }).length === 1); });
+    var big = Math.max.apply(null, open.map(function (i) { return piles[i].length; }));
+    var pick = open.filter(function (i) { return piles[i].length >= big - 1; }); // keep the piles even so the end isn't one record
+    last = pick[Math.floor(Math.random() * pick.length)];
+    order.push(piles[last].pop());
+  }
+  return order;
+}
 function radioNext() {
-  if (!radioOrder.length) radioOrder = RADIO.slice().sort(function () { return Math.random() - 0.5; });
+  if (radioAt + 1 >= radioOrder.length) { var prev = radioOrder[radioAt]; radioOrder = radioDeal(); radioAt = -1; if (radioOrder[0] === prev) radioOrder.push(radioOrder.shift()); }
   var s = null;
   for (var tries = 0; !s && tries < radioOrder.length; tries++) { radioAt = (radioAt + 1) % radioOrder.length; s = SONGS[radioOrder[radioAt]]; }
   if (!s) return;
@@ -1064,16 +1096,17 @@ function radioNext() {
 // Fade in and out at the ends of each preview, and dip under the engine when a car starts
 function radioFade() {
   var t = radio.currentTime, d = radio.duration || 30;
-  var want = radioWanted() && !radio.paused ? 0.22 * radioDuck * Math.min(1, t / 1.5, (d - t) / 2) : 0;
+  var want = radioWanted() && !radio.paused ? RADIO_LEVEL * radioDuck * Math.min(1, t / 1.5, (d - t) / 2) : 0;
   radioLevel += (want - radioLevel) * 0.25;
-  radio.volume = Math.max(0, Math.min(1, radioLevel));
+  var v = Math.max(0, Math.min(1, radioLevel));
+  if (radioGain) radioGain.gain.value = v; else radio.volume = v;
 }
 function radioUpdate() {
   body.classList.toggle('radio-playing', radioWanted() && !!radio.src);
   $('music-btn').setAttribute('aria-pressed', radioOn ? 'true' : 'false');
   $('music-btn').setAttribute('aria-label', radioOn ? 'Background music on' : 'Background music off');
   $('music-btn').classList.toggle('off', !radioOn);
-  if (!radioWanted()) { radio.pause(); clearInterval(radioTimer); radioTimer = null; radioLevel = 0; radio.volume = 0; return; }
+  if (!radioWanted()) { radio.pause(); clearInterval(radioTimer); radioTimer = null; radioLevel = 0; if (radioGain) radioGain.gain.value = 0; else radio.volume = 0; return; }
   if (!radio.src) return loadSongs().then(radioNext).catch(function () {});
   radio.play().catch(function () {});
   if (!radioTimer) radioTimer = setInterval(radioFade, 50);
@@ -1083,18 +1116,20 @@ function radioDip(ms) {
   clearTimeout(radioDip.t);
   radioDip.t = setTimeout(function () { radioDuck = 1; }, ms);
 }
-// Browsers only allow sound after the visitor interacts, so the radio starts on the first click or key press
+// Music is on by default. Browsers only allow sound after the visitor interacts, so it starts on the first tap, click or key press.
 function radioStart() {
   if (radioStarted) return;
   radioStarted = true;
+  radioGraph();
   radioUpdate();
 }
-['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, radioStart, { once: true, capture: true }); });
+['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, radioStart, { once: true, capture: true }); });
 document.addEventListener('visibilitychange', radioUpdate);
 $('music-btn').addEventListener('click', function () {
   radioOn = !radioOn;
-  try { localStorage.setItem('garage-music', radioOn ? 'on' : 'off'); } catch (e) {}
+  try { localStorage.setItem('garage-music-2', radioOn ? 'on' : 'off'); } catch (e) {}
   radioStarted = true;
+  radioGraph();
   radioUpdate();
 });
 
@@ -1291,4 +1326,4 @@ show(at >= 0 ? at : 0, { keepHash: true }).then(function () {
   setTimeout(function () { toast.classList.add('show'); }, door + 300);
   setTimeout(function () { toast.classList.remove('show'); }, door + 5600);
 });
-window.__garage = { driver: driver, home: homeView, audio: audio, radio: radio, scene: scene, camera: camera, renderer: renderer, get current() { return current; }, show: show, openHood: openHood, closeHood: closeHood, turntable: turntable, controls: controls };
+window.__garage = { driver: driver, home: homeView, audio: audio, radio: radio, get radioGain() { return radioGain; }, get radioOrder() { return radioOrder; }, songs: SONGS, scene: scene, camera: camera, renderer: renderer, get current() { return current; }, show: show, openHood: openHood, closeHood: closeHood, turntable: turntable, controls: controls };
