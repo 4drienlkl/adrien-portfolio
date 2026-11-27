@@ -86,16 +86,16 @@ var CARS = [
 ];
 var ABOUT = {
   id: 'about', title: 'About', kicker: 'Driver profile', sub: 'NYU Stern ’27 · New York', c: '#e0a85e',
-  stats: [['2020', 'Started my first business'], ['4', 'Fields I’m targeting']],
+  stats: [['2020', 'Started my first business'], ['6', 'Fields I’m targeting']],
   body: '<div class="blk"><div class="about-top"><img src="assets/headshot.jpg" alt="Portrait of Adrien Pinilla"><p style="margin:0">NYU Stern junior studying Business, Technology &amp; Entrepreneurship, with a second major in Public Policy at NYU Wagner.</p></div>' +
     '<p>In 2020 I started an online collectibles business, and I’ve run it ever since. It taught me early how pricing, inventory and customer trust actually work.</p>' +
     '<p>I’ve taken that approach into consulting and strategy work with EY, Fulton and Arête: talk to the customer, test the numbers, and land on a clear recommendation. Outside class, I manage my own investment portfolio and study short-term rental markets.</p>' +
-    '<blockquote class="quote">“The details are not the details. They make the design.”<cite>Charles Eames</cite></blockquote></div>' +
-    '<div class="blk"><h3>What I’m looking for</h3><p>Internships and opportunities in wealth management, consulting, finance and hospitality.</p><div class="cta"><a class="btn primary" href="mailto:' + EMAIL + '">Email me</a><a class="btn" href="' + RESUME + '" target="_blank" rel="noopener">Résumé (PDF)</a><a class="btn" href="' + LINKEDIN + '" target="_blank" rel="noopener">LinkedIn ↗</a></div></div>'
+    '<blockquote class="quote">“A jack of all trades is a master of none, but oftentimes better than a master of one.”<cite>The full version of the saying</cite></blockquote></div>' +
+    '<div class="blk"><h3>What I’m looking for</h3><p>Internships and opportunities in wealth management, consulting, finance, hospitality, product management and marketing. It’s a wide list on purpose: each one comes down to the same work I already do, which is understanding the customer, testing the numbers and making a clear call.</p><div class="cta"><a class="btn primary" href="mailto:' + EMAIL + '">Email me</a><a class="btn" href="' + RESUME + '" target="_blank" rel="noopener">Résumé (PDF)</a><a class="btn" href="' + LINKEDIN + '" target="_blank" rel="noopener">LinkedIn ↗</a></div></div>'
 };
 var CONTACT = {
   id: 'contact', title: 'Contact', kicker: 'Pit lane', sub: 'Say hello', c: '#e0a85e', stats: [],
-  body: '<div class="blk"><p>I’m open to internships and opportunities in wealth management, consulting, finance and hospitality, and always happy to connect with people in those fields.</p>' +
+  body: '<div class="blk"><p>I’m open to internships and opportunities in wealth management, consulting, finance, hospitality, product management and marketing, and always happy to connect with people in those fields.</p>' +
     '<div class="cta"><a class="btn primary" href="mailto:' + EMAIL + '">' + EMAIL + '</a><a class="btn" href="' + RESUME + '" target="_blank" rel="noopener">Résumé (PDF)</a><a class="btn" href="' + LINKEDIN + '" target="_blank" rel="noopener">LinkedIn ↗</a></div></div>'
 };
 
@@ -149,7 +149,7 @@ var PINS = [
 // [album, artist, sleeve colour, label text, track the needle drops on, Apple Music album ID, year, cover art, plays downstairs too]
 var ART = 'https://is1-ssl.mzstatic.com/image/thumb/Music';
 var ALBUMS = [
-  ['My Beautiful Dark Twisted Fantasy', 'Kanye West', '#c4161c', 'MBDTF', 1443160699, 1443160553, 2010, ART + '124/v4/d1/74/da/d174dacf-5782-dfe2-19f7-ce037dcd0237/00602527584935.rgb.jpg/300x300bb.jpg', true],
+  ['My Beautiful Dark Twisted Fantasy', 'Kanye West', '#c4161c', 'MBDTF', 1443160563, 1443160553, 2010, ART + '124/v4/d1/74/da/d174dacf-5782-dfe2-19f7-ce037dcd0237/00602527584935.rgb.jpg/300x300bb.jpg', true],
   ['Graduation', 'Kanye West', '#b34fc0', 'Graduation', 1442846328, 1442845779, 2007, ART + '128/v4/39/25/2d/39252d65-2d50-b991-0962-f7a98a761271/00602517483507.rgb.jpg/300x300bb.jpg', true],
   ['GUTS', 'Olivia Rodrigo', '#6b4fa0', 'GUTS', 1694768031, 1694767605, 2023, ART + '116/v4/9e/0d/17/9e0d17e0-c068-fbd9-fd85-610cc87c86aa/23UMGIM71511.rgb.jpg/300x300bb.jpg'],
   ['SOUR', 'Olivia Rodrigo', '#8e5fb8', 'SOUR', 1560735480, 1560734944, 2021, ART + '115/v4/02/ed/8c/02ed8cab-c089-2fdd-7ce6-ab334a9a4e19/21UMGIM26093.rgb.jpg/300x300bb.jpg'],
@@ -157,9 +157,9 @@ var ALBUMS = [
   ['So Close to What', 'Tate McRae', '#b5532e', 'So Close to What', 1801831574, 1801831565, 2025, ART + '211/v4/e0/e2/fd/e0e2fdd8-e166-35a9-c23d-d9d1eab36943/196872983029.jpg/300x300bb.jpg'],
   ['Think Later', 'Tate McRae', '#9c9486', 'Think Later', 1719661252, 1719660855, 2023, ART + '116/v4/21/4a/c2/214ac20c-a66c-84a1-e357-f7e60b1932ca/196871542661.jpg/300x300bb.jpg'],
   ['Hit Me Hard and Soft', 'Billie Eilish', '#2b4c6f', 'HMHAS', 1739659142, 1739659134, 2024, ART + '211/v4/92/9f/69/929f69f1-9977-3a44-d674-11f70c852d1b/24UMGIM36186.rgb.jpg/300x300bb.jpg'],
-  ['Happier Than Ever', 'Billie Eilish', '#c9b48a', 'Happier Than Ever', 1564530710, 1564530526, 2021, ART + '125/v4/02/b7/6d/02b76dd3-4006-bc65-9f33-33b70a95222a/21UMGIM36684.rgb.jpg/300x300bb.jpg', true],
+  ['Happier Than Ever', 'Billie Eilish', '#c9b48a', 'Happier Than Ever', 1564530537, 1564530526, 2021, ART + '125/v4/02/b7/6d/02b76dd3-4006-bc65-9f33-33b70a95222a/21UMGIM36684.rgb.jpg/300x300bb.jpg', true],
   ['Born to Die', 'Lana Del Rey', '#3a5a7a', 'Born to Die', 1779781782, 1779781213, 2012, ART + '211/v4/59/10/66/591066ea-3c85-3dfe-ef82-ffdbbcdfc8b9/12UMGIM00033.rgb.jpg/300x300bb.jpg'],
-  ['Charm', 'Clairo', '#8f9057', 'Charm', 1742301428, 1742301413, 2024, ART + '211/v4/f7/8c/19/f78c1951-ced5-fea6-251b-50914d96fd62/00196922948305_Cover.jpg/300x300bb.jpg', true],
+  ['Charm', 'Clairo', '#8f9057', 'Charm', 1742301419, 1742301413, 2024, ART + '211/v4/f7/8c/19/f78c1951-ced5-fea6-251b-50914d96fd62/00196922948305_Cover.jpg/300x300bb.jpg', true],
   ['Bewitched', 'Laufey', '#7d93bd', 'Bewitched', 1690609217, 1690607869, 2023, ART + '126/v4/1f/de/6c/1fde6cb4-9703-c214-cdc6-8ecf7d0f0aa0/197189040030.jpg/300x300bb.jpg', true],
   ['This Is How Tomorrow Moves', 'beabadoobee', '#c7a46b', 'Tomorrow Moves', 1742000316, 1741999882, 2024, ART + '221/v4/78/fa/f7/78faf7a9-97c0-5aa7-df1e-547da9703178/196922946356_Cover.jpg/300x300bb.jpg'],
   ['What Makes a Girl a Girl', 'Esha Tewari', '#b88f9e', 'What Makes a Girl', 6797966902, 6797966776, 2026, ART + '221/v4/cf/19/3f/cf193f04-996a-6109-199c-a360ae9cd1e1/885288152708.jpg/300x300bb.jpg']
