@@ -1108,12 +1108,16 @@ function loadMix() {
   }
   return mixReady;
 }
-function playSong(id, done) {
+var playingId = 0; // the song in the room's player
+// at: start this many seconds in (a song carried up from downstairs picks up where it was)
+function playSong(id, done, at) {
   onSongEnd = done || null;
   function go() {
     var s = SONGS[id];
     if (!s) throw new Error('No preview for ' + id);
     if (audio.src !== s.src) audio.src = s.src;
+    if (at) audio.currentTime = at;
+    playingId = id;
     return audio.play().then(function () { return s; });
   }
   return SONGS[id] ? go() : Promise.all([loadSongs().catch(function () {}), loadMix()]).then(go);
@@ -1125,7 +1129,7 @@ function appleLink(s) { return '<a href="' + s.url + '" target="_blank" rel="noo
 // Quiet on purpose: someone opening the site with their volume up should barely notice it.
 // The level goes through Web Audio, because iPhones ignore an audio element's own volume setting.
 var RADIO_LEVEL = 0.08;
-var radio = new Audio(), radioOn = true, radioStarted = false, radioOrder = [], radioAt = -1, radioDuck = 1, radioLevel = 0, radioTimer = null, radioCtx = null, radioGain = null;
+var radio = new Audio(), radioOn = true, radioStarted = false, radioOrder = [], radioAt = -1, radioId = 0, radioQueue = [], radioDuck = 1, radioLevel = 0, radioTimer = null, radioCtx = null, radioGain = null;
 radio.crossOrigin = 'anonymous'; // Apple serves previews with open CORS, which Web Audio needs
 radio.preload = 'auto';
 try { radioOn = localStorage.getItem('garage-music-2') !== 'off'; } catch (e) {}
@@ -1185,16 +1189,37 @@ function radioDeal() {
   }
   return order;
 }
-function radioNext() {
+// The next song: first whatever's left of a record or tape carried down from upstairs, then the shuffle
+function radioAdvance() {
+  while (radioQueue.length) { var q = radioQueue.shift(); if (SONGS[q]) { radioId = q; return SONGS[q]; } }
   if (radioAt + 1 >= radioOrder.length) { var prev = radioOrder[radioAt]; radioOrder = radioDeal(); radioAt = -1; if (radioOrder[0] === prev) radioOrder.push(radioOrder.shift()); }
   var s = null;
   for (var tries = 0; !s && tries < radioOrder.length; tries++) { radioAt = (radioAt + 1) % radioOrder.length; s = SONGS[radioOrder[radioAt]]; }
-  if (!s) return;
-  radio.src = s.src;
+  if (s) radioId = radioOrder[radioAt];
+  return s;
+}
+function radioShow(s) {
   var now = $('radio-now');
   now.href = s.url; now.textContent = '♫ ' + s.name + ' · ' + s.artist; now.title = s.name + ' by ' + s.artist + ' · 30-sec preview · Full song on Apple Music';
-  radioUpdate();
   musicMenu();
+}
+function radioNext() {
+  var s = radioAdvance();
+  if (!s) return;
+  radio.src = s.src;
+  radioShow(s);
+  radioUpdate();
+}
+// Coming downstairs mid-song: the radio picks it up at the same moment, then plays out the rest of that record or tape
+function radioCarry(h) {
+  var s = SONGS[h.id];
+  if (!s || !radioOn) return;
+  radioStarted = true; radioGraph();
+  radioId = h.id; radioQueue = h.queue.slice();
+  radio.src = s.src;
+  radio.currentTime = h.t;
+  radioLevel = 0;
+  radioShow(s);
 }
 // Fade in and out at the ends of each preview, and dip under the engine when a car starts
 function radioFade() {
@@ -1233,7 +1258,7 @@ function escHTML(t) { return String(t).replace(/[&<>"]/g, function (c) { return 
 function menuOpen() { return !menu.hidden; }
 function musicMenu() {
   if (!menuOpen()) return;
-  var s = radio.src && SONGS[radioOrder[radioAt]], allow = radioArtists();
+  var s = radio.src && SONGS[radioId], allow = radioArtists();
   var chip = function (id, text) { return '<button class="mm-chip" data-pick="' + id + '" aria-pressed="' + (radioPick === id) + '">' + text + '</button>'; };
   menu.innerHTML = '<div class="mm-head"><h2>Background music</h2><button class="mm-switch" data-act="toggle" aria-pressed="' + radioOn + '">' + (radioOn ? 'On' : 'Off') + '</button></div>' +
     '<div class="mm-now">' + (s && radioOn && s.art ? '<img class="mm-art" src="' + escHTML(s.art) + '" alt="" width="44" height="44">' : '<span class="mm-art" aria-hidden="true">♫</span>') + (s && radioOn ? '<a href="' + escHTML(s.url) + '" target="_blank" rel="noopener" title="Full song on Apple Music"><b>' + escHTML(s.name) + '</b><span>' + escHTML(s.artist) + ' · Apple Music ↗</span></a>' : '<a><b>' + (radioOn ? 'Starting…' : 'Music is off') + '</b><span>' + (radioOn ? 'Loading the playlist' : 'Pick something below to play') + '</span></a>') +
@@ -1250,7 +1275,7 @@ function radioPlayNow(redeal) {
   try { localStorage.setItem('garage-music-2', 'on'); } catch (e) {}
   radioGraph();
   Promise.all([loadSongs().catch(function () {}), loadMix()]).then(function () {
-    if (redeal) { radioOrder = []; radioAt = -1; }
+    if (redeal) { radioOrder = []; radioAt = -1; radioQueue = []; }
     radioLevel = 0;
     radioNext();
   });
@@ -1281,15 +1306,20 @@ function openRoom() {
   if (hoodOpen) closeHood(true);
   stopEngine();
   loadSongs().catch(function () {});
+  // Whatever the radio is playing comes up with you
+  var h = radioWanted() && !radio.paused && SONGS[radioId] ? { id: radioId, t: radio.currentTime } : null;
   body.classList.add('room-open');
   sync(); radioUpdate();
+  if (h) roomAdopt(h);
   history.replaceState(null, '', '#room');
   $('room-close').focus({ preventScroll: true });
 }
 function leaveRoom() {
+  var h = roomHandoff();
   stopRecord();
-  if (deck.classList.contains('open')) eject();
+  if (deck.classList.contains('open')) eject(); else stopTape();
   body.classList.remove('room-open');
+  if (h) radioCarry(h);
   sync(); radioUpdate();
   history.replaceState(null, '', '#' + current.c.id);
   var b = document.querySelector('#picker [data-id="room"]');
@@ -1297,13 +1327,79 @@ function leaveRoom() {
 }
 $('room-close').addEventListener('click', leaveRoom);
 
+/* Carrying music between floors. Up: the radio's song goes on the turntable (its record, if it's in the crate),
+   or plays from its tape, or spins as a single. Down: the radio picks up the room's song mid-play. */
+function roomHandoff() {
+  if (!playingId || audio.paused || !audio.src) return null;
+  var h = { id: playingId, t: audio.currentTime, queue: [] };
+  if (spinning >= 0) {
+    var side = SIDES[spinning] || [], k = side.findIndex(function (t) { return t.id === needle; });
+    h.queue = side.slice(k + 1).map(function (t) { return t.id; });
+  } else if (tape && playing) {
+    h.queue = tape.tracks.slice(track + 1).map(function (tr) { return tr[3]; }).filter(Boolean);
+  }
+  return h;
+}
+function songKey(n) { return String(n).toLowerCase().replace(/\s*[([].*$/, '').replace(/[^a-z0-9]/g, ''); }
+// The record in the crate this song is on, matched by ID or, for a single's version of an album track, by name
+function findRecord(id) {
+  var s = SONGS[id];
+  if (!s) return Promise.resolve(null);
+  var cand = [];
+  ALBUMS.forEach(function (a, i) { if (a[1] === s.artist) cand.push(i); });
+  return Promise.all(cand.map(loadAlbum)).then(function () {
+    var key = songKey(s.name), hit = null;
+    cand.some(function (i) {
+      return (SIDES[i] || []).some(function (t) { if (t.id === id || songKey(t.name) === key) { hit = { i: i, id: t.id }; return true; } });
+    });
+    return hit;
+  });
+}
+// Come up gently: the radio was quiet, the room plays out loud
+function rampUp() {
+  var v = 0.15;
+  audio.volume = v;
+  clearInterval(rampUp.t);
+  rampUp.t = setInterval(function () { v = Math.min(0.85, v + 0.05); audio.volume = v; if (v >= 0.85) clearInterval(rampUp.t); }, 70);
+}
+function roomFree() { return body.classList.contains('room-open') && spinning === -1 && !playing; }
+function roomAdopt(h) {
+  var ti = -1, tk = -1;
+  TAPES.forEach(function (t, i) { t.tracks.forEach(function (tr, k) { if (ti < 0 && tr[3] === h.id) { ti = i; tk = k; } }); });
+  if (ti >= 0) { rampUp(); insert(ti, tk, h.t, true); return; }
+  findRecord(h.id).then(function (m) {
+    if (!roomFree()) return; // they've already picked something
+    rampUp();
+    if (m) putOn(m.i, m.id, h.t); else spinSingle(h.id, h.t);
+  });
+}
+// A song that's on no record or tape up here spins on its own; after it, the radio's next song comes up too
+function spinSingle(id, at) {
+  var s = SONGS[id];
+  stopRecord();
+  label.style.backgroundImage = 'url("' + (s.art || '') + '")';
+  label.classList.toggle('art', !!s.art);
+  $('label-text').textContent = s.name;
+  toggleLid(true);
+  spinning = -2; needle = id;
+  playSong(id, function () {
+    var n = radioAdvance();
+    if (n && body.classList.contains('room-open') && spinning === -2) { radio.src = n.src; radioShow(n); spinning = -1; roomAdopt({ id: radioId, t: 0 }); }
+    else stopRecord();
+  }, at).then(function () {
+    if (spinning !== -2 || needle !== id) return;
+    tt.classList.add('playing');
+    $('now').innerHTML = '♪ <b>' + escHTML(s.name) + '</b> · ' + escHTML(s.artist) + ' · carried up from downstairs<br>' + appleLink(s);
+  }).catch(function () { if (spinning === -2) stopRecord(); });
+}
+
 function toggleLid(force) {
   var open = tt.classList.toggle('open', force);
   tt.setAttribute('aria-label', open ? 'Close the record player' : 'Open the record player');
   if (!open) stopRecord();
 }
 function stopRecord(note) {
-  if (spinning < 0) return;
+  if (spinning === -1) return;
   spinning = -1; needle = 0;
   stopSong();
   tt.classList.remove('playing');
@@ -1330,9 +1426,10 @@ $('side-list').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-id]');
   if (b && spinning >= 0) putOn(spinning, +b.dataset.id);
 });
-function putOn(i, id) {
+function putOn(i, id, at) {
   var a = ALBUMS[i], sleeve = $('crate').querySelectorAll('.sleeve')[i];
   stopRecord();
+  stopTape();
   sleeve.classList.add('on');
   label.style.setProperty('--lbl', a[2]);
   label.style.backgroundImage = 'url("' + a[7] + '")';
@@ -1345,7 +1442,7 @@ function putOn(i, id) {
     // Preview over: on to the next song on the record
     var side = SIDES[i] || [], k = side.findIndex(function (t) { return t.id === id; });
     if (k >= 0 && k < side.length - 1) putOn(i, side[k + 1].id); else stopRecord('That’s the end of the record. Pick another.');
-  }); })
+  }, at); })
     .then(function (s) {
       if (spinning !== i || needle !== id) return;
       tt.classList.add('playing');
@@ -1388,7 +1485,10 @@ TAPES.forEach(function (t, i) {
   b.style.setProperty('--tape', t.tape);
   b.setAttribute('aria-label', 'Play the ' + t.title + ' tape, ' + t.tracks.length + ' songs');
   b.innerHTML = '<span class="strip"></span><span class="lab"><b>' + t.title + '</b><span>' + t.tracks.length + ' songs · ' + t.era + '</span></span>';
-  b.addEventListener('click', function () { lastSpine = b; insert(i); });
+  b.addEventListener('click', function () {
+    lastSpine = b;
+    if (tape === TAPES[i] && playing) showDeck(); else insert(i);
+  });
   $('tapes').appendChild(b);
 });
 
@@ -1405,8 +1505,9 @@ $('shelf').innerHTML = SHELF.map(function (s) {
   return '<li><svg viewBox="0 0 64 64" aria-hidden="true">' + ICONS[s[2]] + '</svg><b>' + s[0] + '</b><p>' + s[1] + '</p></li>';
 }).join('');
 $('pins').innerHTML = PINS.map(function (p) { return '<li><b>' + p[0] + '</b><p>' + p[1] + '</p></li>'; }).join('');
-function insert(i) {
-  tape = TAPES[i]; track = 0; secs = 0;
+// quiet: play it in the background without opening the deck (a song carried up from downstairs)
+function insert(i, k, at, quiet) {
+  tape = TAPES[i]; track = k || 0; secs = Math.floor(at || 0);
   deck.style.setProperty('--tape', tape.tape);
   $('c-title').textContent = tape.title;
   $('jcard').innerHTML = '<small>Side A · ' + tape.era + ' · Adrien Pinilla</small><h3>' + tape.title + '</h3><ol class="tracks">' +
@@ -1415,19 +1516,29 @@ function insert(i) {
     }).join('') + '</ol>';
   stopRecord();
   audio.removeAttribute('src'); // so the deck can't resume whatever played last
-  deck.classList.add('open'); sync();
-  setPlaying(true); cue();
-  $('t-eject').focus({ preventScroll: true });
+  document.querySelectorAll('.spine').forEach(function (b, n) { b.classList.toggle('on', n === i); });
+  setPlaying(true); cue(at);
+  if (quiet) {
+    var tr = tape.tracks[track];
+    $('now').innerHTML = '♪ <b>' + escHTML(tr[0]) + '</b> · from the <b>' + escHTML(tape.title) + '</b> tape · carried up from downstairs. Tap the tape to see it.';
+  } else showDeck();
+}
+function showDeck() { deck.classList.add('open'); sync(); mark(); $('t-eject').focus({ preventScroll: true }); }
+function stopTape() {
+  if (!tape || !playing) return;
+  setPlaying(false); stopSong();
+  document.querySelectorAll('.spine.on').forEach(function (b) { b.classList.remove('on'); });
+  if (spinning === -1) $('now').textContent = 'Pick a record from the crate.';
 }
 function mark() { $('jcard').querySelectorAll('.tracks li').forEach(function (li, n) { li.classList.toggle('now-playing', n === track); }); }
 // Play the current track if it's a song; the tape rolls on to the next one when the preview ends
-function cue() {
+function cue(at) {
   mark();
   var id = tape.tracks[track][3], li = $('jcard').querySelectorAll('.tracks li')[track];
   if (!id) return;
   playSong(id, function () {
-    if (track < tape.tracks.length - 1) { track++; cue(); } else setPlaying(false);
-  }).then(function (s) {
+    if (track < tape.tracks.length - 1) { track++; cue(); } else stopTape();
+  }, at).then(function (s) {
     if (!playing) audio.pause();
     if (li && !li.querySelector('.via')) li.insertAdjacentHTML('beforeend', '<p class="via">30-sec preview · ' + appleLink(s) + '</p>');
   }).catch(function () {});
@@ -1440,7 +1551,7 @@ function setPlaying(p) {
   if (p) timer = setInterval(function () { secs++; $('counter').textContent = String(secs).padStart(3, '0'); }, 1000);
   if (tape && tape.tracks[track][3]) { if (p) audio.play().catch(function () {}); else audio.pause(); }
 }
-function eject() { deck.classList.remove('open'); sync(); setPlaying(false); stopSong(); if (lastSpine) lastSpine.focus({ preventScroll: true }); }
+function eject() { deck.classList.remove('open'); sync(); stopTape(); stopSong(); if (lastSpine) lastSpine.focus({ preventScroll: true }); }
 $('t-eject').addEventListener('click', eject);
 $('t-play').addEventListener('click', function () { setPlaying(!playing); });
 $('t-next').addEventListener('click', function () { if (track < tape.tracks.length - 1) { track++; stopSong(); cue(); } });
