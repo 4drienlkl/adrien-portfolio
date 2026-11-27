@@ -89,6 +89,12 @@ export function fitCar(fit, model, precise) {
   b.setFromObject(fit, !!precise);
   var ctr = b.getCenter(new THREE.Vector3());
   fit.position.set(-ctr.x, -b.min.y, -ctr.z).add(fit.position);
+  // Stand it on its tyres. A loose box reaches below the tyres wherever parts are rotated (the wheels especially),
+  // which left most cars hovering, so the floor contact always comes from the vertices themselves.
+  if (!precise) {
+    model.updateMatrixWorld(true);
+    fit.position.y -= new THREE.Box3().setFromObject(fit, true).min.y - model.getWorldPosition(new THREE.Vector3()).y;
+  }
 }
 
 // color is a hex, optionally with a finish: '#8b8e90|matte', '#f3efe6|pearl' or '#d9dde2|chrome'
